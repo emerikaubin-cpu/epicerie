@@ -1,4 +1,4 @@
-import { norm, buildGrocery } from './logic.js';
+import { norm, buildGrocery, sanitizeState } from './logic.js';
 
 const KEY = 'epicerie.v1';
 const $ = s => document.querySelector(s);
@@ -40,12 +40,14 @@ function seed() {
 }
 
 function loadState() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch {}
+  if (!raw) return seed();
   try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && Array.isArray(s.meals)) {
-      return { selected: [], pantry: [], extras: [], checked: {}, tab: 'repas', ...s };
-    }
+    const s = sanitizeState(JSON.parse(raw));
+    if (s) return s;
   } catch {}
+  try { localStorage.setItem(KEY + '.backup', raw); } catch {}
   return seed();
 }
 const S = loadState();

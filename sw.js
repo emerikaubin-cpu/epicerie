@@ -1,5 +1,6 @@
 // Réseau d'abord (pour recevoir les mises à jour), cache en repli (hors ligne).
-const CACHE = 'epicerie-v1';
+const CACHE = 'epicerie-v2';
+const TIMEOUT = 3000; // réseau lent en magasin → on sert le cache
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './logic.js', './manifest.webmanifest',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
@@ -14,11 +15,18 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-      return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true })
-      .then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
-  );
+  const fromCache = () => caches.match(req, { ignoreSearch: true })
+    .then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+  const network = fetch(req).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    return res;
+  });
+  e.waitUntil(network.catch(() => {}));
+  e.respondWith(new Promise(resolve => {
+    let done = false;
+    const finish = r => { if (!done && r) { done = true; resolve(r); } };
+    const timer = setTimeout(() => fromCache().then(finish), TIMEOUT);
+    network.then(r => { clearTimeout(timer); finish(r); })
+      .catch(() => { clearTimeout(timer); fromCache().then(r => (r ? finish(r) : finish(Response.error()))); });
+  }));
 });
