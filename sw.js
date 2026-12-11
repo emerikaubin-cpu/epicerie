@@ -1,5 +1,5 @@
 // Réseau d'abord (pour recevoir les mises à jour), cache en repli (hors ligne).
-const CACHE = 'epicerie-v2';
+const CACHE = 'epicerie-v3';
 const TIMEOUT = 3000; // réseau lent en magasin → on sert le cache
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './logic.js', './manifest.webmanifest',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];

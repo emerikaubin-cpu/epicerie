@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Épicerie</title>
-<meta name="claude:search" content="Application web d'épicerie personnelle au style iOS. On coche les repas de la semaine, la liste d'épicerie se génère toute seule et retire ce qu'on a déjà à la maison. Trois onglets : Repas, Épicerie, Maison, avec mode sombre. Planificateur de repas et liste de courses installable sur l'écran d'accueil.">
-<meta name="description" content="Repas de la semaine → liste d'épicerie.">
+<meta name="claude:search" content="Application web de liste d'épicerie au style iOS. Un catalogue des articles habituels classé par magasin et par rayon ; on touche ce qu'il faut acheter, puis on coche au magasin. On importe sa liste existante en la collant. Liste de courses installable sur l'écran d'accueil, avec mode sombre.">
+<meta name="description" content="Catalogue d'épicerie par magasin et par rayon.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -18,30 +18,13 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<main>
-  <section class="view" id="v-repas" aria-label="Repas"></section>
-  <section class="view" id="v-epicerie" aria-label="Épicerie"></section>
-  <section class="view" id="v-maison" aria-label="Maison"></section>
+<main class="view on">
+  <header id="hdr"></header>
+  <div id="list"></div>
 </main>
 
-<nav class="tabbar" aria-label="Onglets">
-  <button class="tab" data-tab="repas">
-    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v8.5M6 4v6a3 3 0 0 0 6 0V4M9 12.5V24"/><path d="M20.5 24V4c-2.6 1.7-3.8 4.8-3.8 8.3v3.4h3.8"/></svg>
-    Repas
-  </button>
-  <button class="tab" data-tab="epicerie">
-    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h3l2.6 12.3h12.2L23.6 9H7.4"/><circle cx="10.5" cy="21.6" r="1.6"/><circle cx="19.5" cy="21.6" r="1.6"/></svg>
-    Épicerie
-    <span class="badge" id="badge" hidden></span>
-  </button>
-  <button class="tab" data-tab="maison">
-    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13 14 4.5 24 13"/><path d="M6.5 11v12h15V11"/><path d="M11.5 23v-6.5h5V23"/></svg>
-    Maison
-  </button>
-</nav>
-
 <div class="dim" id="dim"></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Repas"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <div class="dim top" id="dim2"></div>
 <div class="as" id="as" role="dialog" aria-modal="true"></div>
 

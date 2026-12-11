@@ -1,7 +1,16 @@
 # Épicerie
 
-App web perso : coche les repas de la semaine → la liste d'épicerie se fait toute seule, moins ce que tu as déjà à la maison.
-Aucune dépendance, aucun serveur. Les données restent dans ton téléphone (localStorage).
+App web de liste d'épicerie : un **catalogue de tes articles habituels, classé par magasin et par rayon**.
+À la maison, touche ce qu'il faut acheter ; au magasin, ouvre « Ma liste » et coche au fur et à mesure.
+Aucune dépendance, aucun serveur. Les données restent dans le téléphone (localStorage) — rien n'est publié.
+
+## Importer une liste existante
+
+Au premier lancement, colle ta liste (ex. une note Apple Notes : Tout sélectionner → Copier → Coller).
+- Une ligne **sans puce** = un magasin (Costco, Maxi…).
+- Une ligne **avec puce** (◦ • - ☐ ✓…) = un article. Ce qui suit le nom (« 6 », « 500g », « x2 », « 5,99$ », 🏠, 🧔🏻) devient sa note.
+- Une **ligne vide** sépare deux rayons ; le nom du rayon est deviné (Boulangerie, Produits laitiers…).
+- Les doublons dans un même magasin sont ignorés ; les magasins sans article aussi.
 
 ## Mettre en ligne avec GitHub Pages
 
