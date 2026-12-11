@@ -1,89 +1,96 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { norm, mergeQty, buildGrocery } from '../logic.js';
+import { norm, splitNote, classify, parseList, sanitizeState } from '../logic.js';
 
-test('norm ignore accents, œ, casse et pluriel', () => {
+test('norm ignore accents, œ, apostrophes, casse et pluriel', () => {
   assert.equal(norm('Bœuf haché'), norm('boeuf hache'));
-  assert.equal(norm('Tomates'), norm('Tomate'));
-  assert.equal(norm('  Pommes   de terre '), norm('pomme de terre'));
-});
-
-test('mergeQty additionne les mêmes unités', () => {
-  assert.equal(mergeQty(['1 lb', '1 lb', '1 pot', '']), '2 lb + 1 pot');
-  assert.equal(mergeQty(['0,5 L', '1 L']), '1,5 L');
-  assert.equal(mergeQty(['2', '3']), '5');
-  assert.equal(mergeQty([]), '');
-});
-
-const state = () => ({
-  meals: [
-    { id: 'a', name: 'Tacos', ingredients: [{ name: 'Oignon', qty: '1' }, { name: 'Bœuf haché', qty: '1 lb' }, { name: '', qty: '2' }] },
-    { id: 'b', name: 'Pâté chinois', ingredients: [{ name: 'oignons', qty: '1' }, { name: 'boeuf hache', qty: '1 lb' }, { name: 'Beurre', qty: '' }] },
-    { id: 'c', name: 'Non coché', ingredients: [{ name: 'Caviar', qty: '' }] },
-  ],
-  selected: ['a', 'b', 'zzz'],
-  pantry: [{ id: 'p', name: 'beurre' }],
-  extras: [{ id: 'x', name: 'Café' }],
-  checked: {},
-});
-
-test('buildGrocery fusionne et sépare ce qui est à la maison', () => {
-  const { buy, have } = buildGrocery(state());
-  const names = buy.map(i => i.name);
-  assert.deepEqual(names, ['Bœuf haché', 'Café', 'Oignon']);
-  const oignon = buy.find(i => i.name === 'Oignon');
-  assert.equal(oignon.qty, '2');
-  assert.deepEqual(oignon.from, ['Tacos', 'Pâté chinois']);
-  assert.equal(buy.find(i => i.name === 'Bœuf haché').qty, '2 lb');
-  assert.equal(buy.find(i => i.name === 'Café').extra, true);
-  assert.deepEqual(have.map(i => i.name), ['Beurre']);
-  assert.ok(!names.includes('Caviar'));
-});
-
-test('buildGrocery place les articles cochés à la fin', () => {
-  const s = state();
-  s.checked[norm('Bœuf haché')] = true;
-  const { buy } = buildGrocery(s);
-  assert.deepEqual(buy.map(i => i.name), ['Café', 'Oignon', 'Bœuf haché']);
-  assert.equal(buy[2].done, true);
-});
-
-import { sanitizeState } from '../logic.js';
-
-test('norm : apostrophe iOS et traits d\'union', () => {
   assert.equal(norm('Sirop d’érable'), norm("Sirop d'érable"));
-  assert.equal(norm('Pommes-de-terre'), norm('pommes de terre'));
+  assert.equal(norm('Tomates'), norm('tomate'));
 });
 
-test('mergeQty : fractions et intervalles ne deviennent pas des nombres faux', () => {
-  assert.equal(mergeQty(['1/2 tasse', '1/2 tasse']), '1/2 tasse');
-  assert.equal(mergeQty(['2-3', '1']), '1 + 2-3');
+test('splitNote sépare le nom de la note (quantité, prix, pour qui)', () => {
+  assert.deepEqual(splitNote('Tomates 🍅 6'), { name: 'Tomates 🍅', note: '6' });
+  assert.deepEqual(splitNote('Gâteaux Marianne 2 pqts de 12'), { name: 'Gâteaux Marianne', note: '2 pqts de 12' });
+  assert.deepEqual(splitNote('Lait 1 litre 1x vissé 🧔🏻'), { name: 'Lait', note: '1 litre 1x vissé 🧔🏻' });
+  assert.deepEqual(splitNote('Pains hot-dogs 🏠 3x 24'), { name: 'Pains hot-dogs', note: '🏠 3x 24' });
+  assert.deepEqual(splitNote('Fenouil x2'), { name: 'Fenouil', note: 'x2' });
+  assert.deepEqual(splitNote('Bœuf (veau) haché mi'), { name: 'Bœuf (veau) haché mi', note: '' });
+  assert.deepEqual(splitNote('pain ail'), { name: 'Pain ail', note: '' });
+  assert.deepEqual(splitNote('Crevettes 18$ '), { name: 'Crevettes', note: '18$' });
+  assert.deepEqual(splitNote('7 Up'), { name: '7 Up', note: '' });
 });
 
-test('mergeQty : unités écrites différemment s\'additionnent', () => {
-  assert.equal(mergeQty(['2 boîtes', '1 boîte']), '3 boîtes');
-  assert.equal(mergeQty(['1 L', '1 l']), '2 L');
+test('classify reconnaît les rayons courants', () => {
+  assert.equal(classify('Baguette'), 'Boulangerie');
+  assert.equal(classify('Brocoli 🥦'), 'Fruits et légumes');
+  assert.equal(classify('Hauts de cuisse'), 'Viandes et poissons');
+  assert.equal(classify('Yogourt grec'), 'Produits laitiers');
+  assert.equal(classify('Cheddar fort'), 'Fromages et charcuteries');
+  assert.equal(classify('Dentifrice'), 'Santé et beauté');
+  assert.equal(classify('Truc inconnu'), null);
 });
 
-test('article ajouté à la main reste à acheter même s\'il est à la maison', () => {
-  const s = { meals: [], selected: [], pantry: [{ id: 'p', name: 'Lait' }], extras: [{ id: 'x', name: 'lait' }], checked: {} };
-  const { buy, have } = buildGrocery(s);
-  assert.deepEqual(buy.map(i => i.name), ['lait']);
-  assert.equal(have.length, 0);
+const SAMPLE = [
+  'Épicerie ',
+  '',
+  '\t◦\tBaguette ',
+  '\t◦\tMuffins',
+  '\t◦\tBagels 1',
+  '',
+  '\t◦\tBrocoli 🥦 ',
+  '\t✓\tTomates 🍅 6',
+  '\t◦\tCarottes (5lbs)',
+  '\t◦\tbaguette',
+  '',
+  'Marché Richelieu ',
+  '',
+  'Costco',
+  '',
+  '\t◦\tYogourt grec',
+  '\t◦\tLait (2)',
+  '\t◦\tBeurre (4)',
+  'Véronique',
+  'Tu as toutes mes listes.',
+].join('\r\n');
+
+test('parseList : magasins, rayons, doublons et magasins vides', () => {
+  const r = parseList(SAMPLE);
+  assert.deepEqual(r.map(s => s.name), ['Épicerie', 'Costco']);
+  const epi = r[0];
+  assert.deepEqual(epi.aisles.map(a => a.name), ['Boulangerie', 'Fruits et légumes']);
+  assert.deepEqual(epi.aisles[0].items.map(i => i.name), ['Baguette', 'Muffins', 'Bagels']);
+  assert.equal(epi.aisles[0].items[2].note, '1');
+  // « baguette » en double dans le même magasin : ignoré
+  assert.deepEqual(epi.aisles[1].items.map(i => i.name), ['Brocoli 🥦', 'Tomates 🍅', 'Carottes (5lbs)']);
+  assert.equal(r[1].aisles[0].name, 'Produits laitiers');
 });
 
-test('sanitizeState répare un stockage partiellement corrompu', () => {
+test('parseList : rayons de même nom fusionnés, texte sans puces accepté', () => {
+  const r = parseList('Magasin\n\n- Baguette\n\n- Brocoli\n\n- Muffins\n');
+  assert.deepEqual(r[0].aisles.map(a => a.name), ['Boulangerie', 'Fruits et légumes']);
+  assert.deepEqual(r[0].aisles[0].items.map(i => i.name), ['Baguette', 'Muffins']);
+  const plain = parseList('Lait\nPain\n\nPommes');
+  assert.equal(plain.length, 1);
+  assert.equal(plain[0].name, 'Ma liste');
+  assert.equal(plain[0].aisles.flatMap(a => a.items).length, 3);
+  assert.deepEqual(parseList('   \n\n'), []);
+});
+
+test('sanitizeState répare un état corrompu', () => {
   assert.equal(sanitizeState(null), null);
-  assert.equal(sanitizeState({ meals: 'x' }), null);
-  const s = sanitizeState({ meals: [{ id: 'a', name: 'Tacos', ingredients: null }, { name: 5 }, null, { id: 'b', name: 'X', ingredients: [{ qty: 2 }, { name: 'Ail', qty: null }] }], selected: null, pantry: [null, { name: 'Riz' }], extras: 'oups', checked: null, tab: 'bidon' });
-  assert.deepEqual(s.selected, []);
-  assert.deepEqual(s.extras, []);
-  assert.deepEqual(s.checked, {});
-  assert.equal(s.tab, 'repas');
-  assert.deepEqual(s.meals.map(m => m.name), ['Tacos', '5', 'X']);
-  assert.deepEqual(s.meals[0].ingredients, []);
-  assert.deepEqual(s.meals[2].ingredients, [{ name: 'Ail', qty: '' }]);
-  assert.ok(s.meals.every(m => typeof m.id === 'string' && m.id));
-  assert.deepEqual(s.pantry.map(p => p.name), ['Riz']);
-  assert.doesNotThrow(() => buildGrocery(s));
+  assert.equal(sanitizeState({ stores: 'x' }), null);
+  const s = sanitizeState({ stores: [null, { name: 'Costco', aisles: [{ name: 'A', items: [{ name: 'Lait', need: 1 }, { name: '' }, null] }, null] }], current: 'zz', mode: 'bidon' });
+  assert.equal(s.stores.length, 1);
+  const it = s.stores[0].aisles[0].items;
+  assert.deepEqual(it.map(i => [i.name, i.note, i.need, i.got]), [['Lait', '', true, false]]);
+  assert.equal(s.current, s.stores[0].id);
+  assert.equal(s.mode, 'catalogue');
+  assert.ok(s.stores[0].aisles[0].id && it[0].id);
+});
+
+test('rayon mélangé : nom double quand deux rayons sont bien représentés', () => {
+  const r = parseList('M\n- Mouchoirs\n- Essuie tout\n- Vim\n- Dentifrice\n- Shampooing\n- Déodorant\n- Advil\n');
+  assert.equal(r[0].aisles[0].name, 'Santé et beauté · Ménage');
+  const r2 = parseList('M\n- Lait\n- Beurre\n- Crème sure\n- Yogourt\n- Tex-mex\n- Mozzarella\n');
+  assert.equal(r2[0].aisles[0].name, 'Produits laitiers');
 });
